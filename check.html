@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipwhistle: check a deal</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="style.css">
+<!-- kit:head -->
+<link rel="canonical" href="https://pipwhistle.kalmarium.com/check.html">
+<meta property="og:title" content="Pipwhistle: check a deal">
+<meta property="og:description" content="Mexican Train dominoes with a deal you can check yourself. Big tiles, your house rules, 2 to 4 players, and it works without the internet.">
+<meta property="og:image" content="https://pipwhistle.kalmarium.com/og-image.jpg">
+<meta property="og:url" content="https://pipwhistle.kalmarium.com/check.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script defer src="https://overwatch.kalmarium.com/h.js" data-app="pipwhistle"></script>
+<!-- /kit -->
+</head>
+<body>
+<main>
+<h1>Check a deal</h1>
+<p class="soft">This page makes the shuffle again, in your browser. Nothing is sent anywhere.</p>
+<div class="rails"></div>
+<label for="text">Locked text</label><input id="text" type="text" autocomplete="off" spellcheck="false" placeholder="PW1-12-4-1-...">
+<label for="cut">The number you picked</label><input id="cut" type="number" min="1" max="99" value="1">
+<label for="hand">Tiles for each player at the start</label><input id="hand" type="number" min="1" max="20" value="13">
+<label for="start">The starting double</label>
+<select id="start"><option value="1">Was put in the middle first</option><option value="0">Was shuffled in with the rest</option></select>
+<button id="go">Make the shuffle again</button>
+<div id="out" aria-live="polite"></div>
+<h2>How it works</h2>
+<p>The app picks a secret and shows you a code made from it before you pick your number. The code is a SHA-256 fingerprint: change one letter of the locked text and the code is completely different. The shuffle uses the locked text and your number together. So the app cannot know the deal when it shows you the code, and cannot change it later without breaking the code.</p>
+<p><a href="shuffle.js">See the code of this page</a> &middot; <a href="index.html">Back to Pipwhistle</a></p>
+<script src="shuffle.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const given = new URLSearchParams(location.hash.slice(1));
+for (const id of ["text", "cut", "hand", "start"]) if (given.get(id)) $(id).value = given.get(id);
+function add(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; $("out").append(e); return e; }
+async function run() {
+  $("out").textContent = "";
+  try {
+    const r = await shuffle($("text").value, Number($("cut").value), $("start").value === "1");
+    const size = Number($("hand").value);
+    add("h2", "The code"); add("p", r.code, "code");
+    add("p", "In the app you saw: " + r.code.slice(0, 12).toUpperCase().match(/.{4}/g).join(" "));
+    for (let p = 0; p <= r.players; p++) {
+      const pile = p === r.players;
+      add("h2", pile ? "The draw pile, in order" : "Player " + (p + 1));
+      const line = add("p", "");
+      const part = pile ? r.tiles.slice(r.players * size) : r.tiles.slice(p * size, (p + 1) * size).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      for (const t of part) { const e = document.createElement("span"); e.className = "tile"; e.textContent = t[0] + "-" + t[1]; line.append(e, " "); }
+    }
+  } catch (e) { add("p", e.message, "code"); }
+}
+$("go").onclick = run;
+if (given.get("text")) run();
+</script>
+<footer><!-- kit:more --><p><a href="https://apps.kalmarium.com/">More from Kalmarium</a></p><!-- /kit -->
+</footer>
+</main>
+</body>
+</html>
